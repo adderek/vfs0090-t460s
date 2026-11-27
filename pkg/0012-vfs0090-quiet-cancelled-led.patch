@@ -1,0 +1,14 @@
+--- a/vfs0090.c	2026-11-27 19:13:22.409537954 +0100
++++ b/vfs0090.c	2026-11-27 19:13:22.435583884 +0100
+@@ -1773,7 +1773,10 @@
+   else
+     {
+       /* NO need to fail here, it's not a big issue... */
+-      fp_err ("LED blinking failed with error %s", error->message);
++      if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
++        fp_dbg ("LED blinking cancelled");
++      else
++        fp_err ("LED blinking failed with error %s", error->message);
+       fpi_ssm_next_state (ssm);
+     }
+ }

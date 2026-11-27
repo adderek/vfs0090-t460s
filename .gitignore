@@ -1,0 +1,6 @@
+src/
+pkg/src/
+pkg/pkg/
+*.pkg.tar.zst
+*.log
+vfs0090-*-2*/

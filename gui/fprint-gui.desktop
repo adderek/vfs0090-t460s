@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Czytnik linii papilarnych
+Comment=Informacje, weryfikacja z pewnością dopasowania, dodawanie palców
+Exec=fprint-gui.py
+Icon=auth-fingerprint-symbolic
+Categories=Settings;HardwareSettings;
+Terminal=false

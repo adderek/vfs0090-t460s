@@ -1,0 +1,35 @@
+--- a/libfprint/fpi-print.c	2026-11-27 00:31:16.179046034 +0100
++++ b/libfprint/fpi-print.c	2026-11-27 00:31:16.199517970 +0100
+@@ -253,7 +253,11 @@
+   pstruct = g_ptr_array_index (print->prints, 0);
+   probe_len = bozorth_probe_init (pstruct);
+ 
+-  for (i = 0; i < print_template->prints->len; i++)
++  /* Score against every enrolled sample (no early exit) and log a summary
++   * at message level, so tools can show match confidence from the journal. */
++  gint best = 0, matched = 0, n = print_template->prints->len;
++
++  for (i = 0; i < n; i++)
+     {
+       struct xyt_struct *gstruct;
+       gint score;
+@@ -261,11 +265,17 @@
+       score = bozorth_to_gallery (probe_len, pstruct, gstruct);
+       fp_dbg ("score %d/%d", score, bz3_threshold);
+ 
++      if (score > best)
++        best = score;
+       if (score >= bz3_threshold)
+-        return FPI_MATCH_SUCCESS;
++        matched++;
+     }
+ 
+-  return FPI_MATCH_FAIL;
++  g_message ("bz3-summary finger=%d best=%d matched=%d samples=%d threshold=%d probe-minutiae=%d",
++             fp_print_get_finger (print_template), best, matched, n,
++             bz3_threshold, pstruct->nrows);
++
++  return matched > 0 ? FPI_MATCH_SUCCESS : FPI_MATCH_FAIL;
+ }
+ 
+ /**

@@ -1,0 +1,65 @@
+--- a/vfs0090.c	2026-11-27 19:05:31.813670262 +0100
++++ b/vfs0090.c	2026-11-27 19:05:31.846158924 +0100
+@@ -87,6 +87,9 @@
+ 
+   /* A command was written but its bulk reply has not been read yet */
+   gboolean       bulk_reply_pending;
++
++  /* close() arrived while the deactivate SSM was still talking to the sensor */
++  gboolean       close_pending;
+ };
+ 
+ G_DEFINE_TYPE (FpiDeviceVfs0090, fpi_device_vfs0090, FP_TYPE_DEVICE)
+@@ -3097,6 +3100,37 @@
+ {
+   FpiDeviceVfs0090 *vdev = FPI_DEVICE_VFS0090 (dev);
+ 
++  if (vdev->close_pending)
++    {
++      GError *close_error = NULL;
++
++      if (error && !g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
++        fp_warn ("Deactivation before close failed at state %d: %s",
++                 fpi_ssm_get_cur_state (ssm), error->message);
++      g_clear_error (&error);
++
++      g_clear_object (&vdev->cancellable);
++      g_clear_object (&vdev->enrolled_print);
++      g_clear_object (&vdev->captured_image);
++      g_clear_error (&vdev->action_error);
++      vdev->deactivating = FALSE;
++      vdev->activated = FALSE;
++      vdev->close_pending = FALSE;
++
++      vfs0090_deinit (vdev, &close_error);
++      fpi_device_close_complete (dev, close_error);
++      return;
++    }
++
++  if (error && fpi_device_get_current_action (dev) == FPI_DEVICE_ACTION_NONE)
++    {
++      /* Action already completed; nobody to report this to. */
++      if (!g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
++        fp_warn ("Deactivation failed at state %d after action end: %s",
++                 fpi_ssm_get_cur_state (ssm), error->message);
++      g_clear_error (&error);
++    }
++
+   if (error)
+     {
+       if (!g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
+@@ -3249,6 +3283,14 @@
+   FpiDeviceVfs0090 *vdev = FPI_DEVICE_VFS0090 (dev);
+   GError *error = NULL;
+ 
++  if (vdev->deactivating)
++    {
++      /* Don't free the buffer / release the interface under a running
++       * deactivate SSM; finish closing from dev_deactivate_callback. */
++      vdev->close_pending = TRUE;
++      return;
++    }
++
+   vfs0090_deinit (vdev, &error);
+   fpi_device_close_complete (dev, error);
+ }

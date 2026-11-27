@@ -1,0 +1,14 @@
+--- a/vfs0090.c	2026-11-27 01:24:42.607401914 +0100
++++ b/vfs0090.c	2026-11-27 01:24:42.627324641 +0100
+@@ -3330,6 +3330,11 @@
+   dev_class->id_table = id_table;
+   dev_class->scan_type = FP_SCAN_TYPE_PRESS;
+   dev_class->nr_enroll_stages = 15;
++  /* libfprint's default thermal model (hot after 3 min of activity) aborts a
++   * 15-stage enroll with retries. This is a passive capacitive sensor; keep
++   * a limit, but a realistic one. */
++  dev_class->temp_hot_seconds = 10 * 60;
++  dev_class->temp_cold_seconds = 10 * 60;
+   dev_class->probe = dev_probe;
+ 
+   dev_class->open = dev_open;
